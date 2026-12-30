@@ -12,7 +12,8 @@
     .card h4 { font-size: 0.85rem; margin: 0.5rem; }
     .search-bar { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
     .search-bar input { flex: 1; padding: 0.5rem; }
-    #detail { margin-top: 2rem; padding: 1rem; border: 1px solid #ccc; display: none; }
+    #detail { margin-top: 2rem; padding: 1rem; border: 1px solid #ccc; display: none; white-space: pre-wrap; }
+    .error { color: #c00; }
   </style>
 </head>
 <body>
@@ -48,16 +49,19 @@
     }
 
     function render(j) {
-      if (!j.ok) { grid.innerHTML = `❌ ${j.error}`; return; }
-      // Sesuaikan path array dengan struktur respons wibuku-scraper
-      const list = j.data?.data || j.data?.anime || j.data || [];
+      if (!j.ok) {
+        grid.innerHTML = `<span class="error">❌ ${j.error} (upstream: ${j.upstreamStatus || 'N/A'})</span>`;
+        return;
+      }
+      // Coba beberapa kemungkinan path array dari respons wibuku
+      const list = j.data?.data || j.data?.anime || j.data?.results || (Array.isArray(j.data) ? j.data : []);
       if (!Array.isArray(list) || list.length === 0) {
         grid.innerHTML = 'Tidak ada data.';
         return;
       }
       grid.innerHTML = list.map(a => `
-        <div class="card" onclick="showDetail('${a.id || a.slug}')">
-          <img src="${a.thumbnail || a.image || a.cover || ''}" alt="">
+        <div class="card" onclick="showDetail('${a.id || a.slug || a.anime_id}')">
+          <img src="${a.thumbnail || a.image || a.cover || a.poster || ''}" alt="">
           <h4>${a.title || a.name || 'Tanpa judul'}</h4>
         </div>
       `).join('');
@@ -68,13 +72,12 @@
       detailEl.innerHTML = '⏳ Memuat detail...';
       const r = await fetch(`/api/detail?id=${encodeURIComponent(id)}`);
       const j = await r.json();
-      if (!j.ok) { detailEl.innerHTML = `❌ ${j.error}`; return; }
+      if (!j.ok) {
+        detailEl.innerHTML = `<span class="error">❌ ${j.error}</span>`;
+        return;
+      }
       const d = j.data?.data || j.data || j;
-      detailEl.innerHTML = `
-        <h2>${d.title || d.name || 'Detail'}</h2>
-        <p>${d.synopsis || d.description || d.sinopsis || ''}</p>
-        <pre style="font-size:0.75rem;overflow:auto;">${JSON.stringify(d, null, 2).slice(0, 1500)}</pre>
-      `;
+      detailEl.textContent = JSON.stringify(d, null, 2);
     }
 
     loadHome();

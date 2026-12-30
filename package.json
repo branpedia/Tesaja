@@ -1,0 +1,10 @@
+{
+  "name": "wibuku-vercel",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "got-scraping": "^2.0.2-beta.0",
+    "tough-cookie": "^4.1.3"
+  }
+}
