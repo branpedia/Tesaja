@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wibuku Tester</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: auto; padding: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; }
+    .card { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; cursor: pointer; }
+    .card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; }
+    .card h4 { font-size: 0.85rem; margin: 0.5rem; }
+    .search-bar { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .search-bar input { flex: 1; padding: 0.5rem; }
+    #detail { margin-top: 2rem; padding: 1rem; border: 1px solid #ccc; display: none; }
+  </style>
+</head>
+<body>
+  <h1>🎬 Wibuku Tester</h1>
+  <div class="search-bar">
+    <input id="q" placeholder="Cari anime..." />
+    <button onclick="doSearch()">Cari</button>
+    <button onclick="loadHome()">Terbaru</button>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div id="detail"></div>
+
+  <script>
+    const grid = document.getElementById('grid');
+    const detailEl = document.getElementById('detail');
+
+    async function loadHome() {
+      detailEl.style.display = 'none';
+      grid.innerHTML = '⏳ Memuat...';
+      const r = await fetch('/api/home?page=1');
+      const j = await r.json();
+      render(j);
+    }
+
+    async function doSearch() {
+      const q = document.getElementById('q').value.trim();
+      if (q.length < 2) return alert('Minimal 2 karakter');
+      detailEl.style.display = 'none';
+      grid.innerHTML = '⏳ Mencari...';
+      const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&page=1`);
+      const j = await r.json();
+      render(j);
+    }
+
+    function render(j) {
+      if (!j.ok) { grid.innerHTML = `❌ ${j.error}`; return; }
+      // Sesuaikan path array dengan struktur respons wibuku-scraper
+      const list = j.data?.data || j.data?.anime || j.data || [];
+      if (!Array.isArray(list) || list.length === 0) {
+        grid.innerHTML = 'Tidak ada data.';
+        return;
+      }
+      grid.innerHTML = list.map(a => `
+        <div class="card" onclick="showDetail('${a.id || a.slug}')">
+          <img src="${a.thumbnail || a.image || a.cover || ''}" alt="">
+          <h4>${a.title || a.name || 'Tanpa judul'}</h4>
+        </div>
+      `).join('');
+    }
+
+    async function showDetail(id) {
+      detailEl.style.display = 'block';
+      detailEl.innerHTML = '⏳ Memuat detail...';
+      const r = await fetch(`/api/detail?id=${encodeURIComponent(id)}`);
+      const j = await r.json();
+      if (!j.ok) { detailEl.innerHTML = `❌ ${j.error}`; return; }
+      const d = j.data?.data || j.data || j;
+      detailEl.innerHTML = `
+        <h2>${d.title || d.name || 'Detail'}</h2>
+        <p>${d.synopsis || d.description || d.sinopsis || ''}</p>
+        <pre style="font-size:0.75rem;overflow:auto;">${JSON.stringify(d, null, 2).slice(0, 1500)}</pre>
+      `;
+    }
+
+    loadHome();
+  </script>
+</body>
+</html>
